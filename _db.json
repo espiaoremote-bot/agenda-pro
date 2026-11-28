@@ -1,0 +1,8 @@
+[{"id":1,"nome":"Daniela","chave_pix":"447.049.068-76","endereco_rua":"Tece Bagby","endereco_numero":"54","endereco_cep":"11360-220","mostrar_endereco":true}, 
+ {"id":2,"nome":"Agatha","chave_pix":null,"endereco_rua":null,"endereco_numero":null,"endereco_cep":null,"mostrar_endereco":false}, 
+ {"id":4,"nome":"Dário Júnior","chave_pix":null,"endereco_rua":null,"endereco_numero":null,"endereco_cep":null,"mostrar_endereco":false}, 
+ {"id":7,"nome":"Agenda Pro","chave_pix":null,"endereco_rua":null,"endereco_numero":null,"endereco_cep":null,"mostrar_endereco":false}, 
+ {"id":9,"nome":"Jasmine","chave_pix":null,"endereco_rua":null,"endereco_numero":null,"endereco_cep":null,"mostrar_endereco":false}, 
+ {"id":12,"nome":"Biel","chave_pix":null,"endereco_rua":null,"endereco_numero":null,"endereco_cep":null,"mostrar_endereco":false}, 
+ {"id":13,"nome":"Niiel","chave_pix":null,"endereco_rua":null,"endereco_numero":null,"endereco_cep":null,"mostrar_endereco":false}, 
+ {"id":14,"nome":"Test","chave_pix":"13996041687","endereco_rua":null,"endereco_numero":null,"endereco_cep":null,"mostrar_endereco":false}]

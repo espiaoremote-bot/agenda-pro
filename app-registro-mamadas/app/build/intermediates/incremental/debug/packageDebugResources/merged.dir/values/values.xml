@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FEEBE4</color>
+    <string name="app_name">Meu bebê 💗</string>
+    <string name="slogan">Cada cuidado, um gesto de amor. 💕</string>
+    <style name="Theme.RegistroMamadas" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#C2185B</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
