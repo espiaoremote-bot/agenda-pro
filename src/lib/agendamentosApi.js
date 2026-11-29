@@ -344,22 +344,45 @@ export async function atualizarVarios(ids, campos) {
 // Exclui agendamentos por id (do profissional). Devolve quantos.
 // DUAL-MODE: sem token/RPC (banco antigo), exclui direto.
 export async function excluir(ids) {
+  const idsUnicos = [...new Set(ids || [])];
+  if (idsUnicos.length === 0) return 0;
+
   const token = getToken();
   if (token) {
     try {
       const { data, error } = await supabase.rpc("ag_excluir", {
         p_token: token,
-        p_ids: ids,
+        p_ids: idsUnicos,
       });
-      if (!error) return data || 0;
+      if (!error) {
+        const quantidadeExcluida = Number(data) || 0;
+        if (quantidadeExcluida !== idsUnicos.length) {
+          throw new Error(
+            `A exclusão removeu ${quantidadeExcluida} de ${idsUnicos.length} agendamentos.`
+          );
+        }
+        return quantidadeExcluida;
+      }
       if (!erroRpcAusente(error)) throw error;
     } catch (e) {
       if (!erroRpcAusente(e)) throw e;
     }
   }
-  const { error } = await supabase.from("agendamentos").delete().in("id", ids || []);
+
+  const { data, error } = await supabase
+    .from("agendamentos")
+    .delete()
+    .in("id", idsUnicos)
+    .select("id");
   if (error) throw error;
-  return (ids || []).length;
+
+  const quantidadeExcluida = Array.isArray(data) ? data.length : 0;
+  if (quantidadeExcluida !== idsUnicos.length) {
+    throw new Error(
+      `A exclusão removeu ${quantidadeExcluida} de ${idsUnicos.length} agendamentos.`
+    );
+  }
+  return quantidadeExcluida;
 }
 
 // ---- Helper de erro ----------------------------------------------------

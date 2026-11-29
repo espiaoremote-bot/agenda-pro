@@ -9034,12 +9034,25 @@ horariosTrabalho.filter(
                   await ag.excluir(idsParaExcluir);
                 } catch (error) {
                   console.error(error);
+                  try {
+                    const recarga = await ag.listar();
+                    setPedidos(recarga);
+                    localStorage.setItem("pedidos", JSON.stringify(recarga));
+                  } catch (erroRecarga) {
+                    console.error(
+                      "Não foi possível atualizar a agenda após a falha na exclusão:",
+                      erroRecarga
+                    );
+                  }
+                  setMensagemErroProfissional(
+                    "Não foi possível confirmar a exclusão de todos os agendamentos. Atualize a agenda e tente novamente."
+                  );
                   return;
                 }
 
-                const idsExcluidos = new Set(idsParaExcluir);
+                const idsExcluidos = new Set(idsParaExcluir.map(String));
                 const pedidosRestantes = pedidos.filter(
-                  (pedido) => !idsExcluidos.has(pedido.id)
+                  (pedido) => !idsExcluidos.has(String(pedido.id))
                 );
                 setPedidos(pedidosRestantes);
                 localStorage.setItem(
@@ -9409,11 +9422,24 @@ onClick={async () => {
         await ag.excluir([pedido.id]);
       } catch (error) {
         console.error(error);
+        try {
+          const recarga = await ag.listar();
+          setPedidos(recarga);
+          localStorage.setItem("pedidos", JSON.stringify(recarga));
+        } catch (erroRecarga) {
+          console.error(
+            "Não foi possível atualizar a agenda após a falha na exclusão:",
+            erroRecarga
+          );
+        }
+        setMensagemErroProfissional(
+          "Não foi possível confirmar a exclusão do agendamento. Atualize a agenda e tente novamente."
+        );
         return;
       }
 
       const novosPedidos = pedidos.filter(
-        (item) => item.id !== pedido.id
+        (item) => String(item.id) !== String(pedido.id)
       );
 
       setPedidos(novosPedidos);
