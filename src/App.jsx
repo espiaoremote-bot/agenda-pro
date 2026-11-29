@@ -3285,24 +3285,31 @@ const trabalhosConcluidos = pedidos
   })
   .reduce((soma, pedido) => soma + (Number(pedido.valor_servico) || 0), 0);
 
-// Quando "Finalizar trabalho automaticamente" está ligado,
-// os agendamentos do dia com status "Agendado" contam como concluídos
-// para efeito de saldo do dia.
-const hojeString = new Date().toLocaleDateString("sv-SE");
-const trabalhosPendentesHoje = pedidos.filter(
+// Valor pendente considera todos os agendamentos ainda não finalizados.
+// Cancelados e concluídos não entram no cálculo.
+const trabalhosNaoFinalizados = pedidos.filter(
   (pedido) =>
-    pedido.data === hojeString &&
-    pedido.status === "Agendado"
+    pedido.status === "Agendado" || pedido.status === "Pendente"
 );
 
-const valorPendente = trabalhosPendentesHoje.reduce(
+const valorPendente = trabalhosNaoFinalizados.reduce(
   (soma, pedido) => soma + (Number(pedido.valor_servico) || 0),
   0
 );
 
+// Quando "Finalizar trabalho automaticamente" está ligado,
+// os agendamentos de hoje são somados ao saldo recebido.
+const hojeString = new Date().toLocaleDateString("sv-SE");
+const valorPendenteHoje = pedidos
+  .filter(
+    (pedido) =>
+      pedido.data === hojeString && pedido.status === "Agendado"
+  )
+  .reduce((soma, pedido) => soma + (Number(pedido.valor_servico) || 0), 0);
+
 const trabalhosConcluidosComAuto =
   trabalhosConcluidos +
-  (finalizarAutomaticamente ? valorPendente : 0);
+  (finalizarAutomaticamente ? valorPendenteHoje : 0);
 
 function formatarDiaAgendado(dia) {
   const d = new Date(dia + "T00:00:00");
@@ -7010,6 +7017,7 @@ setMostrarConfiguracoes(!mostrarConfiguracoes)
           style={{
             display: "flex",
             alignItems: "center",
+            flexWrap: "wrap",
             gap: "8px",
             marginTop: "4px",
           }}
@@ -7036,6 +7044,22 @@ setMostrarConfiguracoes(!mostrarConfiguracoes)
           >
             💰 Mostrar valor pendente (não finalizados)
           </label>
+          {mostrarValorPendente && (
+            <span
+              style={{
+                marginLeft: "2px",
+                padding: "4px 8px",
+                borderRadius: "999px",
+                background: "#fff3cd",
+                color: "#9a6700",
+                border: "1px solid #e6a800",
+                fontSize: "12px",
+                fontWeight: "bold",
+              }}
+            >
+              R$ {valorPendente.toFixed(2).replace(".", ",")}
+            </span>
+          )}
         </div>
       </>
     )}
@@ -8651,7 +8675,7 @@ horariosTrabalho.filter(
         : "valor dos trabalhos concluídos nos últimos 30 dias"}
     </p>
 
-    {mostrarValorPendente && valorPendente > 0 && (
+    {mostrarValorPendente && (
       <div className="saldo-pendente-area" style={{ marginTop: "16px" }}>
         <h3 style={{ margin: "0 0 8px 0", color: "#d97706" }}>
           ⚠️ Saldo pendente
@@ -8660,10 +8684,10 @@ horariosTrabalho.filter(
           R$ {valorPendente.toFixed(2).replace(".", ",")}
         </p>
         <p className="saldo-legenda" style={{ fontSize: "12px", opacity: 0.8 }}>
-          {trabalhosPendentesHoje.length} trabalho${
-            trabalhosPendentesHoje.length !== 1 ? "s" : ""
+          {trabalhosNaoFinalizados.length} trabalho${
+            trabalhosNaoFinalizados.length !== 1 ? "s" : ""
           } não finalizado${
-            trabalhosPendentesHoje.length !== 1 ? "s" : ""
+            trabalhosNaoFinalizados.length !== 1 ? "s" : ""
           }
         </p>
       </div>
