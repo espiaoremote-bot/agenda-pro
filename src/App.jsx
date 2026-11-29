@@ -3354,6 +3354,11 @@ const diasPeriodoSaldo = {
 };
 const hojeSaldo = new Date();
 const hojeSaldoString = hojeSaldo.toLocaleDateString("sv-SE");
+const primeiroDiaMesSaldo = new Date(
+  hojeSaldo.getFullYear(),
+  hojeSaldo.getMonth(),
+  1
+).toLocaleDateString("sv-SE");
 const limiteSaldoDate = new Date();
 const diasSaldo = diasPeriodoSaldo[periodoSaldo] ?? 30;
 limiteSaldoDate.setDate(limiteSaldoDate.getDate() - diasSaldo);
@@ -3361,6 +3366,8 @@ const limiteSaldoString = limiteSaldoDate.toLocaleDateString("sv-SE");
 const inicioPeriodoSaldo =
   periodoSaldo === "personalizado"
     ? inicioSaldoPersonalizado
+    : periodoSaldo === "mensal"
+    ? primeiroDiaMesSaldo
     : limiteSaldoString;
 const fimPeriodoSaldo = hojeSaldoString;
 
@@ -8890,7 +8897,7 @@ horariosTrabalho.filter(
         ? "valor dos trabalhos concluídos nos últimos 15 dias"
         : periodoSaldo === "personalizado"
         ? "valor dos trabalhos concluídos no ciclo atual até hoje"
-        : "valor dos trabalhos concluídos nos últimos 30 dias"}
+        : "valor dos trabalhos concluídos neste mês"}
     </p>
 
     {mostrarValorPendente && (
