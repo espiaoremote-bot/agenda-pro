@@ -3289,13 +3289,11 @@ const trabalhosConcluidos = pedidos
 // os agendamentos do dia com status "Agendado" contam como concluídos
 // para efeito de saldo do dia.
 const hojeString = new Date().toLocaleDateString("sv-SE");
-const trabalhosPendentesHoje = finalizarAutomaticamente
-  ? pedidos.filter(
-      (pedido) =>
-        pedido.data === hojeString &&
-        pedido.status === "Agendado"
-    )
-  : [];
+const trabalhosPendentesHoje = pedidos.filter(
+  (pedido) =>
+    pedido.data === hojeString &&
+    pedido.status === "Agendado"
+);
 
 const valorPendente = trabalhosPendentesHoje.reduce(
   (soma, pedido) => soma + (Number(pedido.valor_servico) || 0),
