@@ -8861,6 +8861,16 @@ horariosTrabalho.filter(
                   return;
                 }
 
+                const idsExcluidos = new Set(idsParaExcluir);
+                const pedidosRestantes = pedidos.filter(
+                  (pedido) => !idsExcluidos.has(pedido.id)
+                );
+                setPedidos(pedidosRestantes);
+                localStorage.setItem(
+                  "pedidos",
+                  JSON.stringify(pedidosRestantes)
+                );
+
                 try {
                   const recarga = await ag.listar();
                   setPedidos(recarga);
