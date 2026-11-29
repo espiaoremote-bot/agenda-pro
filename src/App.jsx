@@ -3407,20 +3407,6 @@ const valorPendente = trabalhosNaoFinalizados.reduce(
   0
 );
 
-// Quando "Finalizar trabalho automaticamente" está ligado,
-// os agendamentos de hoje são somados ao saldo recebido.
-const hojeString = new Date().toLocaleDateString("sv-SE");
-const valorPendenteHoje = pedidos
-  .filter(
-    (pedido) =>
-      pedido.data === hojeString && pedido.status === "Agendado"
-  )
-  .reduce((soma, pedido) => soma + (Number(pedido.valor_servico) || 0), 0);
-
-const trabalhosConcluidosComAuto =
-  trabalhosConcluidos +
-  (finalizarAutomaticamente ? valorPendenteHoje : 0);
-
 function formatarDiaAgendado(dia) {
   const d = new Date(dia + "T00:00:00");
   const nomesDias = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -8889,7 +8875,7 @@ horariosTrabalho.filter(
     )}
 
     <p className="saldo-numero">
-      R$ {trabalhosConcluidosComAuto.toFixed(2).replace(".", ",")}
+      R$ {trabalhosConcluidos.toFixed(2).replace(".", ",")}
     </p>
     <p className="saldo-legenda">
       {periodoSaldo === "personalizado"
