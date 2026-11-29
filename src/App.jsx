@@ -899,6 +899,8 @@ const [mostrarAprovacoes, setMostrarAprovacoes] = useState(false);
 const [selecionarParaExcluir, setSelecionarParaExcluir] = useState(false);
 const [diasSelecionadosExclusao, setDiasSelecionadosExclusao] = useState([]);
 const [saldoHabilitado, setSaldoHabilitado] = useState(false);
+const [finalizarAutomaticamente, setFinalizarAutomaticamente] = useState(false);
+const [mostrarValorPendente, setMostrarValorPendente] = useState(false);
 const [periodoSaldo, setPeriodoSaldo] = useState("semanal");
 const [inicioSaldoPersonalizado, setInicioSaldoPersonalizado] = useState(
   () => new Date().toLocaleDateString("sv-SE")
@@ -3030,6 +3032,14 @@ useEffect(() => {
     setSaldoHabilitado(
       localStorage.getItem(`saldo_habilitado_${profissionalLogado.id}`) === "1"
     );
+    setFinalizarAutomaticamente(
+      localStorage.getItem(`finalizar_automaticamente_${profissionalLogado.id}`) ===
+        "1"
+    );
+    setMostrarValorPendente(
+      localStorage.getItem(`mostrar_valor_pendente_${profissionalLogado.id}`) ===
+        "1"
+    );
     const dataInicioSalva = localStorage.getItem(
       `saldo_data_inicio_${profissionalLogado.id}`
     );
@@ -3255,6 +3265,25 @@ const trabalhosConcluidos = pedidos
     );
   })
   .reduce((soma, pedido) => soma + (Number(pedido.valor_servico) || 0), 0);
+
+// Quando "Finalizar trabalho automaticamente" está ligado,
+// os agendamentos do dia com status "Agendado" contam como concluídos
+// para efeito de saldo do dia.
+const hojeString = new Date().toLocaleDateString("sv-SE");
+const trabalhosPendentesHoje = pedidos.filter(
+  (pedido) =>
+    pedido.data === hojeString &&
+    pedido.status === "Agendado"
+);
+
+const valorPendente = trabalhosPendentesHoje.reduce(
+  (soma, pedido) => soma + (Number(pedido.valor_servico) || 0),
+  0
+);
+
+const trabalhosConcluidosComAuto =
+  trabalhosConcluidos +
+  (finalizarAutomaticamente ? valorPendente : 0);
 
 function formatarDiaAgendado(dia) {
   const d = new Date(dia + "T00:00:00");
@@ -6923,6 +6952,74 @@ setMostrarConfiguracoes(!mostrarConfiguracoes)
     <small className="dica-dias-agendados">
       Mostra quantos trabalhos foram concluídos por período (diário, semanal, quinzenal, mensal).
     </small>
+
+    {saldoHabilitado && (
+      <>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            marginTop: "4px",
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={finalizarAutomaticamente}
+            onChange={(e) => {
+              const novo = e.target.checked;
+              setFinalizarAutomaticamente(novo);
+              localStorage.setItem(
+                `finalizar_automaticamente_${profissionalLogado?.id}`,
+                novo ? "1" : "0"
+              );
+            }}
+            style={{ width: "18px", height: "18px", cursor: "pointer" }}
+          />
+          <label
+            style={{
+              fontSize: "13px",
+              cursor: "pointer",
+              color: finalizarAutomaticamente ? "#16a34a" : "#333",
+            }}
+          >
+            🔄 Finalizar trabalho automaticamente
+          </label>
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            marginTop: "4px",
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={mostrarValorPendente}
+            onChange={(e) => {
+              const novo = e.target.checked;
+              setMostrarValorPendente(novo);
+              localStorage.setItem(
+                `mostrar_valor_pendente_${profissionalLogado?.id}`,
+                novo ? "1" : "0"
+              );
+            }}
+            style={{ width: "18px", height: "18px", cursor: "pointer" }}
+          />
+          <label
+            style={{
+              fontSize: "13px",
+              cursor: "pointer",
+              color: mostrarValorPendente ? "#16a34a" : "#333",
+            }}
+          >
+            💰 Mostrar valor pendente (não finalizados)
+          </label>
+        </div>
+      </>
+    )}
   </div>
 
 <div className="saldo-config" style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -8516,7 +8613,9 @@ horariosTrabalho.filter(
       </div>
     )}
 
-    <p className="saldo-numero">R$ {trabalhosConcluidos.toFixed(2).replace(".", ",")}</p>
+    <p className="saldo-numero">
+      R$ {trabalhosConcluidosComAuto.toFixed(2).replace(".", ",")}
+    </p>
     <p className="saldo-legenda">
       {periodoSaldo === "personalizado"
         ? `valor dos trabalhos concluídos de ${formatarDataBR(
@@ -8532,6 +8631,24 @@ horariosTrabalho.filter(
         ? "valor dos trabalhos concluídos no ciclo atual até hoje"
         : "valor dos trabalhos concluídos nos últimos 30 dias"}
     </p>
+
+    {mostrarValorPendente && valorPendente > 0 && (
+      <div className="saldo-pendente-area" style={{ marginTop: "16px" }}>
+        <h3 style={{ margin: "0 0 8px 0", color: "#d97706" }}>
+          ⚠️ Saldo pendente
+        </h3>
+        <p className="saldo-numero" style={{ color: "#d97706" }}>
+          R$ {valorPendente.toFixed(2).replace(".", ",")}
+        </p>
+        <p className="saldo-legenda" style={{ fontSize: "12px", opacity: 0.8 }}>
+          {trabalhosPendentesHoje.length} trabalho${
+            trabalhosPendentesHoje.length !== 1 ? "s" : ""
+          } não finalizado${
+            trabalhosPendentesHoje.length !== 1 ? "s" : ""
+          }
+        </p>
+      </div>
+    )}
   </div>
 )}
 
