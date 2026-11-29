@@ -759,6 +759,10 @@ function App() {
     if (Number(parametros.get("profissional"))) return "cliente";
     const sessao = lerSessaoSalvaInicial();
     if (!sessao) return "login";
+    // Se o plano já expirou, começa direto no login (evita a piscada)
+    if (planoExpirado(sessao) && sessao.tipo !== "super_admin") {
+      return "login";
+    }
     return sessao.tipo === "super_admin" ? "admin" : "profissional";
   });
 
@@ -790,7 +794,13 @@ const [lembrarLogin, setLembrarLogin] = useState(
   console.log("APP ESTÁ RODANDO");
 console.log("EU EDITEI ESTE ARQUIVO AGORA 123456");
 
-const [profissionalLogado, setProfissionalLogado] = useState(() => lerSessaoSalvaInicial());
+const [profissionalLogado, setProfissionalLogado] = useState(() => {
+    const sessao = lerSessaoSalvaInicial();
+    if (sessao && planoExpirado(sessao) && sessao.tipo !== "super_admin") {
+      return null; // não carrega o profissional expirado
+    }
+    return sessao;
+  });
 const [profissionalCliente, setProfissionalCliente] = useState(null);
 const [dadosProfissionalCliente, setDadosProfissionalCliente] = useState(null);
 const [carregandoPerfil, setCarregandoPerfil] = useState(() => {
@@ -1087,7 +1097,7 @@ const notificarNovoAgendamento = async (agendamento) => {
     if ("Notification" in window && Notification.permission === "granted") {
       const notification = new Notification("Novo agendamento", {
         body: texto,
-        icon: "/favicon.svg",
+        icon: "/favicon.png",
         tag: `agenda-pro-${agendamento.id}`,
       });
       notification.onclick = () => {
@@ -2787,6 +2797,15 @@ useEffect(() => {
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [tela]);
+
+// Carrega a configuração de versão gratuita também quando o profissional está
+// logado no próprio perfil, para que a frase do prazo reflita a regra real do sistema.
+useEffect(() => {
+  if (profissionalLogado && profissionalLogado.tipo !== "super_admin") {
+    carregarConfiguracaoVersaoGratuita();
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [profissionalLogado]);
 
 // Vigia o plano enquanto o profissional está logado: se o prazo zerar com o
 // app aberto e a versao gratuita estiver DESABILITADA, desativa a conta.
@@ -7113,7 +7132,7 @@ setMostrarConfiguracoes(!mostrarConfiguracoes)
   </div>
   {!profissionalLogado?.plano_ilimitado && validadePlanoMs(profissionalLogado) != null && (
     <small className="dica-dias-agendados">
-      📅 Vence em: {formatarDataPlano(profissionalLogado)} — {versaoGratuitaHabilitada ? "quando o prazo chegar a zero, a conta vai para versão gratuita com anúncios." : "quando o prazo chegar a zero, a conta vai ser desativada"}
+      📅 Vence em: {formatarDataPlano(profissionalLogado)} — {versaoGratuitaHabilitada ? "quando o prazo chegar a zero, a conta vai para versão gratuita com anúncios." : "quando o prazo chegar a zero, a conta vai ser desativada."}
     </small>
   )}
 </div>
