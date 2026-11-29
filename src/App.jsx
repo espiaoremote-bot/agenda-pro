@@ -432,18 +432,51 @@ function duracaoHorasDeServicio(nomeServico, catalogoServicos, profissionalId) {
   return parsearDuracaoHoras(encontrado ? encontrado.duracao : "");
 }
 
-// Dado um início e uma duração (em horas), devolve os horários (slots) que o
-// agendamento ocupa: todos entre [início, início + duração). Sem duração: só o slot.
+// Dado um início e uma duração (em horas), devolve os horários da jornada
+// atingidos pelo agendamento. Sem duração informada, considera uma hora.
 function slotsQueOcupa(horarioInicio, horas, slotsDelDia) {
   const inicio = horarioAMinutos(horarioInicio);
   if (inicio < 0) return [];
-  const duracionMin = Math.round((Number(horas) || 0) * 60);
-  if (duracionMin <= 0) return [horarioInicio];
+  const duracaoInformada = Number(horas) || 0;
+  const duracionMin =
+    duracaoInformada > 0 ? Math.round(duracaoInformada * 60) : 60;
   const fin = inicio + duracionMin;
   return slotsDelDia.filter((slot) => {
     const min = horarioAMinutos(slot);
     return min >= inicio && min < fin;
   });
+}
+
+function horarioCabeNaJornada(horarioInicio, horas, slotsDelDia) {
+  const inicio = horarioAMinutos(horarioInicio);
+  if (inicio < 0) return false;
+
+  const duracaoInformada = Number(horas) || 0;
+  const duracionMin =
+    duracaoInformada > 0 ? Math.round(duracaoInformada * 60) : 60;
+  const minutosDisponiveis = [
+    ...new Set(
+      (slotsDelDia || [])
+        .map(horarioAMinutos)
+        .filter((minuto) => minuto >= 0)
+    ),
+  ].sort((a, b) => a - b);
+  const diferencas = minutosDisponiveis
+    .slice(1)
+    .map((minuto, indice) => minuto - minutosDisponiveis[indice])
+    .filter((diferenca) => diferenca > 0);
+  // A grade pode estar configurada em intervalos de 30 ou 60 minutos.
+  const intervaloSlot = diferencas.length ? Math.min(...diferencas) : 30;
+  const minutosDisponiveisSet = new Set(minutosDisponiveis);
+  const quantidadeSlots = Math.ceil(duracionMin / intervaloSlot);
+
+  for (let indice = 0; indice < quantidadeSlots; indice++) {
+    if (!minutosDisponiveisSet.has(inicio + indice * intervaloSlot)) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 // Duas franjas [inicio, fin) se cruzan quando uma entra no intervalo da outra.
@@ -2035,11 +2068,17 @@ useEffect(() => {
 
       const horariosDisponiveisFiltrados = (horarios || [])
         .map((linha) => linha.horario)
-        .filter((hora) =>
-          slotsQueOcupa(hora, horasServicioLinha, slotsDelDia).every(
-            (slot) => !ocupados.has(slot)
-          )
-        )
+        .filter((hora) => {
+          const slotsDoServico = slotsQueOcupa(
+            hora,
+            horasServicioLinha,
+            slotsDelDia
+          );
+          return (
+            horarioCabeNaJornada(hora, horasServicioLinha, slotsDelDia) &&
+            slotsDoServico.every((slot) => !ocupados.has(slot))
+          );
+        })
         .filter((hora) => {
           // Se não for hoje, mantém todos
           if (item.data !== hoje) {
@@ -2189,11 +2228,17 @@ useEffect(() => {
 
       const horariosLivres = (horarios || [])
         .map((linha) => linha.horario)
-        .filter((hora) =>
-          slotsQueOcupa(hora, horasServicioLinha, slotsDelDia).every(
-            (slot) => !ocupados.has(slot)
-          )
-        )
+        .filter((hora) => {
+          const slotsDoServico = slotsQueOcupa(
+            hora,
+            horasServicioLinha,
+            slotsDelDia
+          );
+          return (
+            horarioCabeNaJornada(hora, horasServicioLinha, slotsDelDia) &&
+            slotsDoServico.every((slot) => !ocupados.has(slot))
+          );
+        })
         .filter((hora) => {
           // Se não for hoje, mantém todos os horários
           if (item.data !== hoje) return true;
@@ -2315,11 +2360,20 @@ useEffect(() => {
 
     const horariosLivres = horarios
       .map((item) => item.horario)
-      .filter((hora) =>
-        slotsQueOcupa(hora, horasServicioReagendado, slotsDelDia).every(
-          (slot) => !ocupados.has(slot)
-        )
-      )
+      .filter((hora) => {
+        const slotsDoServico = slotsQueOcupa(
+          hora,
+          horasServicioReagendado,
+          slotsDelDia
+        );
+        return (
+          horarioCabeNaJornada(
+            hora,
+            horasServicioReagendado,
+            slotsDelDia
+          ) && slotsDoServico.every((slot) => !ocupados.has(slot))
+        );
+      })
       .filter((hora) => {
         // Se não for hoje, mantém todos os horários
         if (novaDataReagendamento !== hoje) return true;
@@ -3700,6 +3754,34 @@ async function salvarReagendamento() {
     ) || 60;
   const finReagendado = inicioReagendado + duracionReagendada;
 
+  const { data: horariosTrabajoDia, error: erroHorariosTrabalho } =
+    await supabase
+      .from("horarios_trabalho")
+      .select("horario")
+      .eq("profissional_id", profissionalLogado.id)
+      .eq("dia_semana", diaSemanaDaData(novaDataReagendamento));
+  if (erroHorariosTrabalho) {
+    console.error(erroHorariosTrabalho);
+    setMensagemReagendamento(
+      "Não foi possível conferir o horário de trabalho. Tente novamente."
+    );
+    setTipoMensagemReagendamento("erro");
+    return;
+  }
+  if (
+    !horarioCabeNaJornada(
+      novoHorarioReagendamento,
+      duracionReagendada / 60,
+      (horariosTrabajoDia || []).map((item) => item.horario)
+    )
+  ) {
+    setMensagemReagendamento(
+      "Esse serviço não cabe no horário de trabalho disponível nesse dia."
+    );
+    setTipoMensagemReagendamento("erro");
+    return;
+  }
+
   // Confere se o novo dia/horário já está ocupado por outro agendamento ativo.
   let agendamentosDia;
   try {
@@ -4262,6 +4344,54 @@ async function enviarPedidoCliente() {
     return { inicio, fin: inicio + duracion };
   };
 
+  const horariosPorDiaCliente = new Map();
+  for (const item of itensCliente) {
+    if (!item.servico || !item.horario) continue;
+
+    const diaSemana = diaSemanaDaData(item.data);
+    if (!horariosPorDiaCliente.has(diaSemana)) {
+      const { data: horarios, error } = await supabase
+        .from("horarios_trabalho")
+        .select("horario")
+        .eq("profissional_id", profissionalCliente)
+        .eq("dia_semana", diaSemana);
+
+      if (error) {
+        console.error(error);
+        setMensagem(
+          "Não foi possível conferir o horário de trabalho. Tente novamente."
+        );
+        setTipoMensagem("erro");
+        return;
+      }
+
+      horariosPorDiaCliente.set(
+        diaSemana,
+        (horarios || []).map((linha) => linha.horario)
+      );
+    }
+
+    const duracao = duracaoHorasDeItem(
+      item,
+      servicos,
+      profissionalCliente,
+      promocoes
+    );
+    if (
+      !horarioCabeNaJornada(
+        item.horario,
+        duracao,
+        horariosPorDiaCliente.get(diaSemana)
+      )
+    ) {
+      setMensagem(
+        "Esse serviço não cabe no tempo de trabalho disponível nesse dia. Escolha um horário com duração suficiente."
+      );
+      setTipoMensagem("erro");
+      return;
+    }
+  }
+
   // Dois serviços não podem ocupar franjas que se cruzan no mesmo dia.
   for (let a = 0; a < itensCliente.length; a++) {
     for (let b = a + 1; b < itensCliente.length; b++) {
@@ -4658,6 +4788,52 @@ async function enviarPedidoAgendarCliente() {
       );
       setTipoMensagemAgendarCliente("erro");
       return;
+    }
+
+    const horariosPorDiaRecorrencia = new Map();
+    for (const dataAlvo of datasDaRecorrencia) {
+      const diaSemana = diaSemanaDaData(dataAlvo);
+      if (!horariosPorDiaRecorrencia.has(diaSemana)) {
+        const { data: horarios, error } = await supabase
+          .from("horarios_trabalho")
+          .select("horario")
+          .eq("profissional_id", profissionalLogado.id)
+          .eq("dia_semana", diaSemana);
+
+        if (error) {
+          console.error(error);
+          setMensagemAgendarCliente(
+            "Não foi possível conferir o horário de trabalho. Tente novamente."
+          );
+          setTipoMensagemAgendarCliente("erro");
+          return;
+        }
+
+        horariosPorDiaRecorrencia.set(
+          diaSemana,
+          (horarios || []).map((linha) => linha.horario)
+        );
+      }
+
+      const duracao = duracaoHorasDeItem(
+        item,
+        meusServicos,
+        profissionalLogado.id,
+        promocoes
+      );
+      if (
+        !horarioCabeNaJornada(
+          item.horario,
+          duracao,
+          horariosPorDiaRecorrencia.get(diaSemana)
+        )
+      ) {
+        setMensagemAgendarCliente(
+          `O serviço não cabe no horário de trabalho em ${formatarDataCompleta(dataAlvo)}. Ajuste o horário ou a duração.`
+        );
+        setTipoMensagemAgendarCliente("erro");
+        return;
+      }
     }
 
     const spanNuevo = spanDeLinhaAgendar(item);
