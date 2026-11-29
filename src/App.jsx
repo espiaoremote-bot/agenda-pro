@@ -2796,6 +2796,15 @@ useEffect(() => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
 }, [tela]);
 
+// Carrega a configuração de versão gratuita também quando o profissional está
+// logado no próprio perfil, para que a frase do prazo reflita a regra real do sistema.
+useEffect(() => {
+  if (profissionalLogado && profissionalLogado.tipo !== "super_admin") {
+    carregarConfiguracaoVersaoGratuita();
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [profissionalLogado]);
+
 // Vigia o plano enquanto o profissional está logado: se o prazo zerar com o
 // app aberto e a versao gratuita estiver DESABILITADA, desativa a conta.
 // Se a versao gratuita estiver HABILITADA, apenas continua com anuncios.
@@ -7026,7 +7035,7 @@ setMostrarConfiguracoes(!mostrarConfiguracoes)
   </div>
   {!profissionalLogado?.plano_ilimitado && validadePlanoMs(profissionalLogado) != null && (
     <small className="dica-dias-agendados">
-      📅 Vence em: {formatarDataPlano(profissionalLogado)} — {versaoGratuitaHabilitada ? "quando o prazo chegar a zero, a conta vai para versão gratuita com anúncios." : "quando o prazo chegar a zero, a conta vai ser desativada"}
+      📅 Vence em: {formatarDataPlano(profissionalLogado)} — {versaoGratuitaHabilitada ? "quando o prazo chegar a zero, a conta vai para versão gratuita com anúncios." : "quando o prazo chegar a zero, a conta vai ser desativada."}
     </small>
   )}
 </div>
