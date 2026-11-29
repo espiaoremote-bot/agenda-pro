@@ -1095,7 +1095,7 @@ const notificarNovoAgendamento = async (agendamento) => {
     if ("Notification" in window && Notification.permission === "granted") {
       const notification = new Notification("Novo agendamento", {
         body: texto,
-        icon: "/favicon.svg",
+        icon: "/favicon.png",
         tag: `agenda-pro-${agendamento.id}`,
       });
       notification.onclick = () => {

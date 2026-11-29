@@ -10,7 +10,7 @@
   event.waitUntil(
     self.registration.showNotification(mensagem.title || "Novo agendamento", {
       body: mensagem.body || "Um cliente agendou um horÃ¡rio.",
-      icon: "/favicon.svg",
+      icon: "/favicon.png",
       data: {
         url:
           dados.url ||
