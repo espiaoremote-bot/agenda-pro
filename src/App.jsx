@@ -3001,6 +3001,62 @@ useEffect(() => {
     }
 
     if (Array.isArray(resultado)) {
+      const finalizarAutomaticamenteAtivo =
+        localStorage.getItem(
+          `finalizar_automaticamente_${idProfissional}`
+        ) === "1";
+      const hoje = new Date().toLocaleDateString("sv-SE");
+
+      if (finalizarAutomaticamenteAtivo) {
+        for (const agendamento of resultado) {
+          if (
+            agendamento.status !== "Agendado" ||
+            typeof agendamento.data !== "string" ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(agendamento.data) ||
+            agendamento.data >= hoje
+          ) {
+            continue;
+          }
+
+          try {
+            await ag.atualizar(agendamento.id, {
+              status: "Concluído",
+              horario_liberado: true,
+              dataconcluido: agendamento.data,
+            });
+          } catch (error) {
+            console.warn(
+              "Não foi possível salvar a data de conclusão automática. Tentando finalizar sem ela.",
+              error
+            );
+            try {
+              await ag.atualizar(agendamento.id, {
+                status: "Concluído",
+                horario_liberado: true,
+              });
+              const datasLocais = JSON.parse(
+                localStorage.getItem("datas_conclusao_agendamentos") || "{}"
+              );
+              datasLocais[String(agendamento.id)] = agendamento.data;
+              localStorage.setItem(
+                "datas_conclusao_agendamentos",
+                JSON.stringify(datasLocais)
+              );
+            } catch (erroFallback) {
+              console.error(
+                `Falha ao finalizar automaticamente o agendamento ${agendamento.id}:`,
+                erroFallback
+              );
+              continue;
+            }
+          }
+
+          agendamento.status = "Concluído";
+          agendamento.horario_liberado = true;
+          agendamento.dataconcluido = agendamento.data;
+        }
+      }
+
       // Na primeira carga só guarda os agendamentos que já existem,
       // para não notificar os antigos quando o profissional entrar.
       if (primeiraCargaRef.current) {
