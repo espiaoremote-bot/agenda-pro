@@ -8654,23 +8654,21 @@ horariosTrabalho.filter(
     </p>
 
     {mostrarValorPendente && valorPendente > 0 && (
-      <p
-        className="saldo-pendente"
-        style={{
-          marginTop: "6px",
-          fontSize: "13px",
-          color: "#d97706",
-          fontWeight: "600",
-        }}
-      >
-        ⚠️ Valor pendente: R$ {valorPendente
-          .toFixed(2)
-          .replace(".", ",")} ({trabalhosPendentesHoje.length} trabalho${
-          trabalhosPendentesHoje.length !== 1 ? "s" : ""
-        } não finalizado${
-          trabalhosPendentesHoje.length !== 1 ? "s" : ""
-        })
-      </p>
+      <div className="saldo-pendente-area" style={{ marginTop: "16px" }}>
+        <h3 style={{ margin: "0 0 8px 0", color: "#d97706" }}>
+          ⚠️ Saldo pendente
+        </h3>
+        <p className="saldo-numero" style={{ color: "#d97706" }}>
+          R$ {valorPendente.toFixed(2).replace(".", ",")}
+        </p>
+        <p className="saldo-legenda" style={{ fontSize: "12px", opacity: 0.8 }}>
+          {trabalhosPendentesHoje.length} trabalho${
+            trabalhosPendentesHoje.length !== 1 ? "s" : ""
+          } não finalizado${
+            trabalhosPendentesHoje.length !== 1 ? "s" : ""
+          }
+        </p>
+      </div>
     )}
   </div>
 )}
