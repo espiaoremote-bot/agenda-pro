@@ -8909,11 +8909,7 @@ horariosTrabalho.filter(
           R$ {valorPendente.toFixed(2).replace(".", ",")}
         </p>
         <p className="saldo-legenda" style={{ fontSize: "12px", opacity: 0.8 }}>
-          {trabalhosNaoFinalizados.length} trabalho${
-            trabalhosNaoFinalizados.length !== 1 ? "s" : ""
-          } não finalizado${
-            trabalhosNaoFinalizados.length !== 1 ? "s" : ""
-          }
+          Trabalhos não finalizados!
         </p>
       </div>
     )}

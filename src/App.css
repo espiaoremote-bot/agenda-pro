@@ -1650,10 +1650,46 @@ select:focus {
   margin-top: 10px;
 }
 
+.saldo-resumo-valores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.saldo-resumo-item {
+  min-width: 0;
+  padding: 14px 10px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 16px;
+  background: var(--fundo);
+}
+
+.saldo-resumo-pendente {
+  border-color: #e6a800;
+  background: #fff9e6;
+}
+
+.saldo-resumo-titulo {
+  display: block;
+  font-weight: bold;
+  color: var(--texto);
+}
+
 .saldo-legenda {
   font-size: 14px;
   color: var(--texto-secundario);
   margin-bottom: 5px;
+}
+
+@media (max-width: 600px) {
+  .saldo-resumo-valores {
+    grid-template-columns: 1fr;
+  }
+
+  .saldo-numero {
+    font-size: 38px;
+  }
 }
 * {
   outline: none !important;
